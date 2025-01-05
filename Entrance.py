@@ -74,14 +74,14 @@ while True:
     if mensaje:
         # Dividir el mensaje en líneas por el carácter "\n"
         lineas = mensaje.split("\n")
-        text_y = y_offset + img_height + 40
+        text_y = y_offset + img_height + 80
 
         for i, linea in enumerate(lineas):
             # Calcular la posición horizontal para centrar cada línea
-            text_size = cv2.getTextSize(linea, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)[0]
+            text_size = cv2.getTextSize(linea, cv2.FONT_HERSHEY_COMPLEX, 1, 2)[0]
             text_x = (screen_width - text_size[0]) // 2
             # Dibujar cada línea de texto con un espacio vertical entre líneas
-            cv2.putText(frame, linea, (text_x, text_y + i * 40), cv2.FONT_HERSHEY_SIMPLEX, 1, color_mensaje, 2, cv2.LINE_AA)
+            cv2.putText(frame, linea, (text_x, text_y + i * 40), cv2.FONT_HERSHEY_COMPLEX, 1, color_mensaje, 2, cv2.LINE_AA)
 
 
     #Muestra la camara
