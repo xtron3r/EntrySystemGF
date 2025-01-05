@@ -1,5 +1,6 @@
 import cv2
 from pyzbar.pyzbar import decode
+from urllib.parse import urlparse, parse_qs
 
 # Captura de video
 cam = cv2.VideoCapture(0)
@@ -7,10 +8,21 @@ cam = cv2.VideoCapture(0)
 # Nombre de pantalla
 window_name = 'Entrada GuerrerosFit | Dev Xtroner'
 
+# Función para extraer el RUT del QR
+def extraer_rut(qr_data):
+    try:
+        parsed_url = urlparse(qr_data)
+        params = parse_qs(parsed_url.query)
+        # Obtener el RUT desde el parámetro "RUN"
+        rut = params.get("RUN", [None])[0]
+        return rut
+    except Exception as e:
+        print(f"Error al extraer el RUT: {e}")
+        return None
+
 usuarios = [
-    {"rut" : "214547740", "nombre" : "Aaron", "estado": "activo", "imagen": "img-avatar.jpg"},
-    {"rut" : "202002048", "nombre" : "Javiera", "estado": "activo", "imagen" : "img-avatar.jpg"},
-    
+    {"rut" : "20200204-8", "nombre" : "Javiera", "estado": "activo", "imagen" : "img-avatar.jpg"},
+    {"rut" : "19309275-6", "nombre" : "Gerardo", "estado": "inactivo", "imagen" : "img-avatar.jpg"},
 ]
 
 mensaje = ""  
@@ -39,31 +51,39 @@ while True:
         qr_data = barcode.data.decode('utf-8')  # Decodificar el contenido del QR
         print(f"QR detectado: {qr_data}")
 
-        # Buscar usuario
-        usuario = next((u for u in usuarios if u["rut"] == qr_data), None)
-        if usuario:
-            if usuario["estado"] == "activo":
-                print(f"Acceso permitido para {usuario['nombre']}.")
-                mensaje = f"Bienvenido {usuario['nombre'].upper()} a GuerrerosFit!"
-                color_mensaje = (0, 255, 0)  # Verde 
+        # Extraer el RUT
+        rut = extraer_rut(qr_data)
+        if rut:
+            print(f"RUT extraído: {rut}")
 
+            # Buscar el usuario en la lista
+            usuario = next((u for u in usuarios if u["rut"] == rut), None)
+            if usuario:
+                if usuario["estado"] == "activo":
+                    mensaje = f"Bienvenido {usuario['nombre'].upper()} a GuerrerosFit!"
+                    color_mensaje = (0, 255, 0)  # Verde
+                else:
+                    mensaje = f"{usuario['nombre']} ACCESO DENEGADO. \nHable con el personal."
+                    color_mensaje = (0, 0, 255)  # Rojo
+
+                # Cargar la imagen del usuario
+                if usuario["imagen"]:
+                    imagen_usuario = cv2.imread(usuario["imagen"])
+                    if imagen_usuario is not None:
+                        imagen_usuario = cv2.resize(imagen_usuario, (300, 300))
             else:
-                print(f"Acceso denegado para {usuario['nombre']}. Estado: {usuario['estado']}.")
-                mensaje = "ACCESO DENEGADO. \nHable con el personal."
+                mensaje = "Usuario no registrado. \nHable con el personal."
                 color_mensaje = (0, 0, 255)  # Rojo
-
-            # Cargar la imagen del usuario
-            if usuario["imagen"]:
-                imagen_usuario = cv2.imread(usuario["imagen"])
-                if imagen_usuario is not None:
-                    # Redimensionar la imagen a un tamaño adecuado
-                    imagen_usuario = cv2.resize(imagen_usuario, (300, 300))
-
+                imagen_usuario = None
         else:
-            print("Usuario no registrado.")
-            mensaje = "Usuario no registrado. \nHable con el personal."
-            color_mensaje = (0, 0, 255)  # Rojo 
+            print("RUT no valido o no se pudo extraer.")
+            mensaje = "QR invalido o RUT no Registrado."
+            color_mensaje = (0, 0, 255)  # Rojo
             imagen_usuario = None
+
+
+    y_offset = screen_height // 2
+    img_height = 0
 
     if imagen_usuario is not None:
         img_height, img_width = imagen_usuario.shape[:2]
@@ -93,3 +113,51 @@ while True:
 
 cam.release()
 cv2.destroyAllWindows()
+
+
+""" from urllib.parse import urlparse, parse_qs
+from pyzbar.pyzbar import decode
+import cv2
+
+def extraer_rut(qr_data):
+    try:
+        # Analizar la URL decodificada
+        parsed_url = urlparse(qr_data)
+        # Extraer parámetros como un diccionario
+        params = parse_qs(parsed_url.query)
+        # Obtener el RUT desde el parámetro "RUN"
+        rut = params.get("RUN", [None])[0]
+        return rut
+    except Exception as e:
+        print(f"Error al extraer el RUT: {e}")
+        return None
+
+# Escaneo con la cámara
+cam = cv2.VideoCapture(0)
+
+while True:
+    ret, frame = cam.read()
+    if not ret:
+        print("Error al capturar el video.")
+        break
+
+    # Decodificar QR en el frame
+    qr_codes = decode(frame)
+    for qr in qr_codes:
+        qr_data = qr.data.decode('utf-8')
+        print(f"Datos del QR: {qr_data}")
+
+        # Extraer el RUT
+        rut = extraer_rut(qr_data)
+        if rut:
+            print(f"RUT extraído: {rut}")
+        else:
+            print("No se pudo extraer el RUT.")
+
+    cv2.imshow("QR Scanner", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cam.release()
+cv2.destroyAllWindows() """
